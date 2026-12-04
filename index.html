@@ -1,722 +1,503 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Double Slit Experiment 3D Lab</title>
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #050510;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #ffffff;
-            user-select: none;
-        }
-        canvas {
-            display: block;
-            width: 100vw;
-            height: 100vh;
-            cursor: grab;
-        }
-        canvas:active {
-            cursor: grabbing;
-        }
-        #controls {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            background: rgba(13, 18, 30, 0.90);
-            backdrop-filter: blur(10px);
-            padding: 16px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            width: 295px;
-            max-height: calc(100vh - 30px);
-            overflow-y: auto;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
-            z-index: 10;
-        }
-        #controls::-webkit-scrollbar {
-            width: 5px;
-        }
-        #controls::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 4px;
-        }
-        h2 {
-            margin: 0 0 12px 0;
-            font-size: 16px;
-            color: #00e5ff;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            padding-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .control-group {
-            margin-bottom: 11px;
-        }
-        label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            margin-bottom: 4px;
-            color: #cbd5e1;
-        }
-        label span {
-            font-weight: bold;
-            color: #ffffff;
-        }
-        input[type="range"] {
-            width: 100%;
-            cursor: pointer;
-            accent-color: #00e5ff;
-            height: 5px;
-        }
-        .btn-group {
-            display: flex;
-            gap: 6px;
-            margin-top: 4px;
-        }
-        button {
-            flex: 1;
-            padding: 7px 6px;
-            border: none;
-            border-radius: 6px;
-            background: #1e293b;
-            color: #e2e8f0;
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: 600;
-            transition: 0.2s;
-            border: 1px solid rgba(255,255,255,0.08);
-        }
-        button.active {
-            background: #00e5ff;
-            color: #050510;
-        }
-        button:hover:not(.active) {
-            background: #334155;
-        }
-        #readout {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            background: rgba(13, 18, 30, 0.88);
-            backdrop-filter: blur(8px);
-            padding: 14px 18px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            font-size: 12px;
-            line-height: 1.6;
-            z-index: 10;
-            min-width: 210px;
-        }
-        .formula {
-            font-family: 'Courier New', monospace;
-            background: rgba(0, 0, 0, 0.4);
-            padding: 6px 8px;
-            border-radius: 6px;
-            margin-top: 6px;
-            color: #38bdf8;
-            font-size: 12px;
-        }
-        .hint {
-            margin-top: 10px;
-            font-size: 10.5px;
-            color: #94a3b8;
-            line-height: 1.4;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics Duo | Quantum Lab 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050914;color:#eaf3ff;font-family:Arial,sans-serif;overflow-x:hidden}
+header{height:70px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;background:#0b1425;border-bottom:1px solid #243954}
+.logo{font-weight:900;letter-spacing:2px;font-size:20px}
+.logo span{color:#39e9c0}
+.sub{font-size:11px;color:#8ba6c6;margin-top:4px}
+.status{font-size:11px;color:#4fffc9}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding:14px;max-width:1600px;margin:auto}
+.stage{height:570px;position:relative;border:1px solid #263b59;border-radius:12px;overflow:hidden;background:#07101f}
+#view{width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
+.tag{background:#101d30dd;border:1px solid #34506e;padding:9px 12px;border-radius:7px;font-size:11px}
+.tag b{color:#4fffc9}
+.viewbuttons{position:absolute;bottom:14px;left:14px;display:flex;gap:7px}
+button,select{background:#172943;color:#eaf3ff;border:1px solid #385573;padding:10px;border-radius:7px;cursor:pointer}
+button:hover{background:#254466}
+button.active{background:#087e68}
+.side{background:#0d192c;border:1px solid #273d5b;border-radius:12px;padding:17px;max-height:570px;overflow:auto}
+h3{font-size:14px;color:#48edc2;letter-spacing:1px;margin:0 0 18px}
+.control{margin:16px 0}
+.control label{font-size:12px;display:flex;justify-content:space-between;margin-bottom:8px}
+.val{color:#4fffc9}
+input[type=range]{width:100%;accent-color:#3ee9c0}
+select{width:100%}
+.section{font-size:10px;color:#7694b8;letter-spacing:2px;margin:22px 0 10px;border-bottom:1px solid #293e58;padding-bottom:8px}
+.check{display:flex;gap:9px;font-size:12px;margin:13px 0;align-items:center}
+.check input{accent-color:#3ee9c0}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.buttons button:first-child{background:#087d66}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+.stat{background:#0d192c;border:1px solid #273d5b;border-radius:9px;padding:12px}
+.stat small{font-size:10px;color:#91a8c4}
+.stat strong{display:block;color:#4fffc9;margin-top:7px;font-size:16px}
+.bottom{margin-top:12px;background:#0d192c;border:1px solid #273d5b;border-radius:10px;padding:15px}
+#pattern{width:100%;height:110px;display:block}
+.note{font-size:11px;color:#8ba2bf;line-height:1.6}
+@media(max-width:850px){main{grid-template-columns:1fr}.stage{height:420px}.side{max-height:none}header{padding:0 12px}}
+</style>
 </head>
 <body>
+<header>
+ <div>
+  <div class="logo">PHYSICS <span>DUO</span> / QUANTUM LAB</div>
+  <div class="sub">YOUNG'S DOUBLE-SLIT EXPERIMENT • 3D SIMULATOR</div>
+ </div>
+ <div class="status">● WEBGL LAB ONLINE</div>
+</header>
 
-<div id="controls">
-    <h2>
-        <span>Quantum Slit 3D Lab</span>
-        <button id="btn-pause" style="flex: 0; padding: 4px 10px;">Pause</button>
-    </h2>
-    
-    <div class="control-group">
-        <label>Simulation Mode:</label>
-        <div class="btn-group">
-            <button id="btn-wave" class="active">Wave Mode</button>
-            <button id="btn-particle">Quantum Particles</button>
-        </div>
-    </div>
+<main>
+ <section>
+  <div class="stage">
+   <canvas id="view"></canvas>
+   <div class="hud">
+    <div class="tag">EXPERIMENT: <b>DOUBLE SLIT</b></div>
+    <div class="tag" id="runStatus">● LIVE SIMULATION</div>
+   </div>
+   <div class="viewbuttons">
+    <button onclick="preset('front')">Front</button>
+    <button onclick="preset('top')">Top</button>
+    <button onclick="preset('iso')">3D View</button>
+   </div>
+  </div>
 
-    <div class="control-group">
-        <label>Barrier Configuration:</label>
-        <div class="btn-group">
-            <button id="btn-double" class="active">Double Slit</button>
-            <button id="btn-single">Single Slit</button>
-        </div>
-    </div>
+  <div class="stats">
+   <div class="stat"><small>Fringe Spacing</small><strong id="fringe">1.20 mm</strong></div>
+   <div class="stat"><small>Wavelength</small><strong id="waveStat">600 nm</strong></div>
+   <div class="stat"><small>Slit Separation</small><strong id="slitStat">0.50 mm</strong></div>
+  </div>
 
-    <div class="control-group">
-        <label>Camera View:</label>
-        <div class="btn-group">
-            <button id="cam-iso" class="active">3D View</button>
-            <button id="cam-top">Top-Down</button>
-            <button id="cam-front">Screen</button>
-        </div>
-    </div>
+  <div class="bottom">
+   <div style="font-size:12px;margin-bottom:8px">LIVE INTERFERENCE PATTERN</div>
+   <canvas id="pattern"></canvas>
+   <div class="note">Bright bands: Constructive interference. Dark bands: Destructive interference.</div>
+  </div>
+ </section>
 
-    <div class="control-group">
-        <label>Wavelength (&lambda;): <span id="val-wave">532 nm (Green)</span></label>
-        <input type="range" id="wavelength" min="400" max="700" step="2" value="532">
-    </div>
+ <aside class="side">
+  <h3>EXPERIMENT CONTROL</h3>
 
-    <div class="control-group">
-        <label>Slit Separation (d): <span id="val-sep">3.0 mm</span></label>
-        <input type="range" id="slit-sep" min="1.4" max="6.0" step="0.1" value="3.0">
-    </div>
+  <div class="section">LIGHT SOURCE</div>
+  <div class="control">
+   <label>Wavelength <span class="val" id="wv">600 nm</span></label>
+   <input id="wavelength" type="range" min="380" max="750" value="600">
+  </div>
 
-    <div class="control-group">
-        <label>Slit Width (a): <span id="val-width">0.5 mm</span></label>
-        <input type="range" id="slit-width" min="0.2" max="1.2" step="0.1" value="0.5">
-    </div>
+  <div class="control">
+   <label>Light Intensity <span class="val" id="iv">80%</span></label>
+   <input id="intensity" type="range" min="10" max="100" value="80">
+  </div>
 
-    <div class="control-group">
-        <label>Screen Distance (L): <span id="val-dist">14.0 m</span></label>
-        <input type="range" id="screen-dist" min="8.0" max="18.0" step="0.5" value="14.0">
-    </div>
+  <div class="section">DOUBLE SLIT</div>
+  <div class="control">
+   <label>Slit Separation <span class="val" id="dv">0.50 mm</span></label>
+   <input id="distance" type="range" min="0.1" max="1.5" step=".05" value=".5">
+  </div>
+  <div class="control">
+   <label>Slit Width <span class="val" id="swv">0.10 mm</span></label>
+   <input id="slitWidth" type="range" min=".05" max=".5" step=".01" value=".1">
+  </div>
 
-    <div class="control-group">
-        <label>Observer Accuracy (Collapse): <span id="val-obs">0%</span></label>
-        <input type="range" id="observer" min="0" max="100" step="5" value="0">
-    </div>
+  <div class="section">PROJECTION SCREEN</div>
+  <div class="control">
+   <label>Screen Distance <span class="val" id="lv">1.00 m</span></label>
+   <input id="screenDistance" type="range" min=".3" max="3" step=".1" value="1">
+  </div>
 
-    <div class="control-group">
-        <label>Particle Firing Rate: <span id="val-rate">Medium</span></label>
-        <input type="range" id="fire-rate" min="20" max="250" step="10" value="120">
-    </div>
+  <div class="section">SIMULATION MODE</div>
+  <select id="mode">
+   <option value="wave">Wave Simulation</option>
+   <option value="particle">Photon Simulation</option>
+   <option value="both">Wave + Photon</option>
+  </select>
+  <br><br>
+  <select id="light">
+   <option value="laser">Monochromatic Laser</option>
+   <option value="white">White Light</option>
+  </select>
 
-    <button id="btn-reset" style="width: 100%; margin-top: 4px;">Clear Detector Screen</button>
+  <div class="section">VISUAL OPTIONS</div>
+  <label class="check"><input type="checkbox" id="waves" checked> Show Wavefronts</label>
+  <label class="check"><input type="checkbox" id="beam" checked> Show Laser Beam</label>
+  <label class="check"><input type="checkbox" id="labels" checked> Show Labels</label>
+  <label class="check"><input type="checkbox" id="detector"> Which-Slit Detector</label>
+  <label class="check"><input type="checkbox" id="particles" checked> Show Photons</label>
 
-    <div class="hint">
-        🖱️ <b>Rotate:</b> Left Click + Drag &nbsp;|&nbsp; 🔍 <b>Zoom:</b> Scroll
-    </div>
-</div>
+  <div class="section">MOVABLE COMPONENTS</div>
+  <div class="control">
+   <label>Screen Position <span class="val" id="posv">0.0</span></label>
+   <input id="screenPos" type="range" min="-1" max="1" step=".05" value="0">
+  </div>
+  <div class="control">
+   <label>Slit Plate Position <span class="val" id="platev">0.0</span></label>
+   <input id="platePos" type="range" min="-1" max="1" step=".05" value="0">
+  </div>
 
-<div id="readout">
-    <div style="color: #94a3b8; font-weight: bold; margin-bottom: 4px;">LIVE PHYSICS DATA</div>
-    <div>Fringe Spacing (&Delta;y): <b id="out-fringe" style="color: #00e5ff;">2.48 mm</b></div>
-    <div>Quantum State: <b id="out-state" style="color: #34d399;">Superposition (Wave)</b></div>
-    <div class="formula">&Delta;y = (&lambda; &middot; L) / d</div>
-</div>
+  <div class="buttons">
+   <button id="play" class="active">Ⅱ Pause</button>
+   <button id="reset">↺ Reset</button>
+  </div>
+  <button style="width:100%;margin-top:9px" id="emit">+ Emit Photons</button>
+  <button style="width:100%;margin-top:9px" id="home">⌂ Reset Camera</button>
+  <p class="note">Drag to rotate • Scroll to zoom • Right-drag to pan. Adjust the controls to explore the experiment.</p>
+ </aside>
+</main>
 
-<canvas id="simCanvas"></canvas>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-    const canvas = document.getElementById('simCanvas');
-    const ctx = canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const canvas=$("view");
 
-    let width = canvas.width = window.innerWidth;
-    let height = canvas.height = window.innerHeight;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x07101e);
+scene.fog=new THREE.Fog(0x07101e,13,28);
 
-    window.addEventListener('resize', () => {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-    });
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+camera.position.set(7,5,8);
 
-    // Camera State
-    let cam = {
-        rotY: -0.55,
-        rotX: 0.45,
-        zoom: 25
-    };
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
 
-    let isDragging = false;
-    let lastMouse = { x: 0, y: 0 };
+const orbit=new THREE.OrbitControls(camera,renderer.domElement);
+orbit.enableDamping=true;
+orbit.target.set(0,1,0);
+orbit.minDistance=3;
+orbit.maxDistance=18;
 
-    canvas.addEventListener('mousedown', e => {
-        isDragging = true;
-        lastMouse = { x: e.clientX, y: e.clientY };
-    });
-    window.addEventListener('mouseup', () => isDragging = false);
-    window.addEventListener('mousemove', e => {
-        if (!isDragging) return;
-        const dx = e.clientX - lastMouse.x;
-        const dy = e.clientY - lastMouse.y;
-        cam.rotY += dx * 0.007;
-        cam.rotX = Math.max(0.05, Math.min(1.55, cam.rotX + dy * 0.007));
-        lastMouse = { x: e.clientX, y: e.clientY };
-    });
-    canvas.addEventListener('wheel', e => {
-        cam.zoom = Math.max(12, Math.min(55, cam.zoom - e.deltaY * 0.02));
-    });
+scene.add(new THREE.HemisphereLight(0x9acbff,0x172035,1.3));
+const key=new THREE.DirectionalLight(0xffffff,2);
+key.position.set(4,8,5);
+key.castShadow=true;
+scene.add(key);
 
-    function project(x, y, z) {
-        const cosY = Math.cos(cam.rotY);
-        const sinY = Math.sin(cam.rotY);
-        let x1 = x * cosY - z * sinY;
-        let z1 = z * cosY + x * sinY;
+const cyan=new THREE.PointLight(0x22e9d0,2,10);
+cyan.position.set(0,3,0);scene.add(cyan);
+const blue=new THREE.PointLight(0x286bff,2,10);
+blue.position.set(-4,2,0);scene.add(blue);
 
-        const cosX = Math.cos(cam.rotX);
-        const sinX = Math.sin(cam.rotX);
-        let y2 = y * cosX - z1 * sinX;
-        let z2 = z1 * cosX + y * sinX;
-
-        const fov = 36;
-        const dist = fov + z2;
-        const scale = (fov / Math.max(5, dist)) * cam.zoom;
-
-        return {
-            x: width * 0.56 + x1 * scale,
-            y: height * 0.52 - y2 * scale,
-            scale: scale
-        };
-    }
-
-    // Simulation Parameters
-    let params = {
-        mode: 'wave',
-        slits: 2,
-        wavelengthNm: 532,
-        slitSep: 3.0,
-        slitWidth: 0.5,
-        screenDist: 14.0,
-        observer: 0, // 0 to 1
-        particleCount: 120,
-        paused: false
-    };
-
-    // Convert 400nm - 700nm to RGB
-    function wavelengthToRGB(nm) {
-        let r = 0, g = 0, b = 0;
-        if (nm >= 380 && nm < 440) {
-            r = -(nm - 440) / (440 - 380);
-            g = 0.0;
-            b = 1.0;
-        } else if (nm >= 440 && nm < 490) {
-            r = 0.0;
-            g = (nm - 440) / (490 - 440);
-            b = 1.0;
-        } else if (nm >= 490 && nm < 510) {
-            r = 0.0;
-            g = 1.0;
-            b = -(nm - 510) / (510 - 490);
-        } else if (nm >= 510 && nm < 580) {
-            r = (nm - 510) / (580 - 510);
-            g = 1.0;
-            b = 0.0;
-        } else if (nm >= 580 && nm < 645) {
-            r = 1.0;
-            g = -(nm - 645) / (645 - 580);
-            b = 0.0;
-        } else if (nm >= 645 && nm <= 780) {
-            r = 1.0;
-            g = 0.0;
-            b = 0.0;
-        }
-        return {
-            r: Math.round(r * 255),
-            g: Math.round(g * 255),
-            b: Math.round(b * 255)
-        };
-    }
-
-    function getColorName(nm) {
-        if (nm < 450) return "Violet";
-        if (nm < 495) return "Blue";
-        if (nm < 570) return "Green";
-        if (nm < 590) return "Yellow";
-        if (nm < 620) return "Orange";
-        return "Red";
-    }
-
-Use code with caution.
-// Physics Intensity Formula (supports Single Slit, Double Slit & Weak Measurement)
-function getIntensity(x) {
-const L = params.screenDist;
-const d = params.slitSep;
-const a = params.slitWidth;
-const lambda = (params.wavelengthNm / 532) * 1.2;
-const sinTheta = x / Math.sqrt(x * x + L * L);
-const beta = (Math.PI * a * sinTheta) / lambda;
-const diffraction = beta === 0 ? 1 : Math.pow(Math.sin(beta) / beta, 2);
-if (params.slits === 1) {
-return diffraction;
+function mat(color,metal=0,rough=.4,em=0){
+ return new THREE.MeshStandardMaterial({
+  color,metalness:metal,roughness:rough,
+  emissive:color,emissiveIntensity:em
+ });
 }
-// Unobserved wave interference
-const phi = (Math.PI * d * sinTheta) / lambda;
-const interference = Math.pow(Math.cos(phi), 2) * diffraction;
-// Observed classical particle clumps
-const s1 = -d * 0.55;
-const s2 = d * 0.55;
-const spread = 0.5 + a * 0.65;
-const g1 = Math.exp(-Math.pow(x - s1, 2) / (2 * spread * spread));
-const g2 = Math.exp(-Math.pow(x - s2, 2) / (2 * spread * spread));
-const classical = Math.min(1, g1 + g2);
-// Blend based on weak measurement observer slider
-return interference * (1 - params.observer) + classical * params.observer;
+const floorMat=mat(0x111d30,.65,.45);
+const metal=mat(0x536c88,.8,.28);
+const black=mat(0x111724,.5,.35);
+const glow=mat(0x34f5ce,.2,.2,.8);
+const gold=mat(0xf3bd51,.6,.25,.2);
+
+function box(w,h,d,m,x,y,z){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);
+ o.castShadow=true;o.receiveShadow=true;scene.add(o);
+ return o;
 }
-// Particle System
-let particles = new Array();
-let hits = new Array();
-function createParticle(randomZ) {
-const screenZ = -3 + params.screenDist;
-const z = randomZ ? -12 + Math.random() * (screenZ + 11) : -12;
-const y = (Math.random() - 0.5) * 3.5;
-let x = (Math.random() - 0.5) * (params.slitSep + params.slitWidth + 0.8);
-let startX = x;
-let targetX = x;
-if (z > -3) {
-let tx, prob;
-do {
-tx = (Math.random() - 0.5) * 16;
-prob = getIntensity(tx);
-} while (Math.random() > prob);
-if (params.slits === 1) {
-startX = 0;
-} else {
-startX = Math.random() < 0.5 ? -params.slitSep / 2 : params.slitSep / 2;
+function cylinder(r1,r2,h,m,x,y,z){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,32),m);
+ o.rotation.z=Math.PI/2;o.position.set(x,y,z);
+ o.castShadow=true;scene.add(o);return o;
 }
-targetX = tx;
-const prog = (z - (-3)) / params.screenDist;
-x = startX + (targetX - startX) * prog;
-}
-return { x: x, y: y, z: z, startX: startX, targetX: targetX };
-}
-function rebuildParticles() {
-particles = new Array();
-for (let i = 0; i < params.particleCount; i++) {
-particles.push(createParticle(true));
-}
-}
-rebuildParticles();
-function drawQuad(p1, p2, p3, p4) {
-ctx.beginPath();
-ctx.moveTo(p1.x, p1.y);
-ctx.lineTo(p2.x, p2.y);
-ctx.lineTo(p3.x, p3.y);
-ctx.lineTo(p4.x, p4.y);
-ctx.closePath();
-ctx.fill();
-ctx.stroke();
-}
-function drawBox(cx, cy, cz, w, h, d, fillStyle, strokeStyle) {
-const hw = w / 2, hh = h / 2, hd = d / 2;
-const p0 = project(cx - hw, cy - hh, cz - hd);
-const p1 = project(cx + hw, cy - hh, cz - hd);
-const p2 = project(cx + hw, cy + hh, cz - hd);
-const p3 = project(cx - hw, cy + hh, cz - hd);
-const p4 = project(cx - hw, cy - hh, cz + hd);
-const p5 = project(cx + hw, cy - hh, cz + hd);
-const p6 = project(cx + hw, cy + hh, cz + hd);
-const p7 = project(cx - hw, cy + hh, cz + hd);
-ctx.fillStyle = fillStyle;
-ctx.strokeStyle = strokeStyle;
-ctx.lineWidth = 1;
-drawQuad(p0, p1, p2, p3);
-drawQuad(p4, p5, p6, p7);
-drawQuad(p0, p1, p5, p4);
-drawQuad(p3, p2, p6, p7);
-drawQuad(p0, p3, p7, p4);
-drawQuad(p1, p2, p6, p5);
-}
-// UI Controls Wiring
-const btnWave = document.getElementById('btn-wave');
-const btnParticle = document.getElementById('btn-particle');
-const btnDouble = document.getElementById('btn-double');
-const btnSingle = document.getElementById('btn-single');
-const btnPause = document.getElementById('btn-pause');
-const camIso = document.getElementById('cam-iso');
-const camTop = document.getElementById('cam-top');
-const camFront = document.getElementById('cam-front');
-const sliderWave = document.getElementById('wavelength');
-const sliderSep = document.getElementById('slit-sep');
-const sliderWidth = document.getElementById('slit-width');
-const sliderDist = document.getElementById('screen-dist');
-const sliderObs = document.getElementById('observer');
-const sliderRate = document.getElementById('fire-rate');
-const btnReset = document.getElementById('btn-reset');
-btnWave.addEventListener('click', () => {
-params.mode = 'wave';
-btnWave.classList.add('active');
-btnParticle.classList.remove('active');
+
+// Laboratory floor
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,16),floorMat);
+floor.rotation.x=-Math.PI/2;floor.position.y=-.12;
+floor.receiveShadow=true;scene.add(floor);
+
+const grid=new THREE.GridHelper(20,40,0x244365,0x152b43);
+grid.position.y=-.105;scene.add(grid);
+
+// Platform
+box(10,.18,3.2,black,0,0,0);
+box(9.8,.04,3.05,metal,0,.11,0);
+
+// Laser source assembly
+const sourceGroup=new THREE.Group();
+scene.add(sourceGroup);
+box(.8,.55,.65,black,-3.8,.55,0);
+cylinder(.22,.25,.55,metal,-3.35,.55,0);
+cylinder(.13,.13,.07,gold,-3.05,.55,0);
+const laserLens=new THREE.Mesh(
+ new THREE.CircleGeometry(.12,48),
+ new THREE.MeshBasicMaterial({color:0x35ffb9})
+);
+laserLens.rotation.y=Math.PI/2;
+laserLens.position.set(-3.0,.55,0);
+scene.add(laserLens);
+
+// Laser beam
+const beamMat=new THREE.MeshBasicMaterial({
+ color:0x33ffbb,transparent:true,opacity:.38
 });
-btnParticle.addEventListener('click', () => {
-params.mode = 'particle';
-btnParticle.classList.add('active');
-btnWave.classList.remove('active');
-hits = new Array();
+const laserBeam=box(3,.035,.035,beamMat,-1.55,.55,0);
+
+// Slit plate group
+const plateGroup=new THREE.Group();
+scene.add(plateGroup);
+const plate=box(.13,2.15,1.25,metal,-.0,1.05,0);
+plateGroup.add(plate);
+plate.position.set(0,0,0);
+
+// Slit openings as luminous bars
+const slitMat=new THREE.MeshBasicMaterial({color:0x49ffe0});
+const slitA=box(.15,.65,.035,slitMat,0,1.05,.22);
+const slitB=box(.15,.65,.035,slitMat,0,1.05,-.22);
+plateGroup.add(slitA,slitB);
+const plateFrame=box(.22,.09,1.5,gold,0,2.18,0);
+plateGroup.add(plateFrame);
+
+// Screen group
+const screenGroup=new THREE.Group();
+scene.add(screenGroup);
+const screenX=3.7;
+const screenBase=box(.14,2.8,2.15,black,screenX,1.4,0);
+screenGroup.add(screenBase);
+
+// Interference texture
+const texCanvas=document.createElement("canvas");
+texCanvas.width=512;texCanvas.height=512;
+const tx=texCanvas.getContext("2d");
+const texture=new THREE.CanvasTexture(texCanvas);
+texture.encoding=THREE.sRGBEncoding;
+const screenMat=new THREE.MeshBasicMaterial({
+ map:texture,side:THREE.DoubleSide
 });
-btnDouble.addEventListener('click', () => {
-params.slits = 2;
-btnDouble.classList.add('active');
-btnSingle.classList.remove('active');
-sliderSep.disabled = false;
-hits = new Array();
-updateReadout();
+const screenSurface=new THREE.Mesh(
+ new THREE.PlaneGeometry(1.95,2.55),screenMat
+);
+screenSurface.position.set(screenX-.085,1.4,0);
+screenSurface.rotation.y=-Math.PI/2;
+screenGroup.add(screenSurface);
+
+function updatePattern(){
+ const w=512,h=512;
+ const im=tx.createImageData(w,h);
+ const lambda=+$("wavelength").value;
+ const d=+$("distance").value;
+ const width=+$("slitWidth").value;
+ const L=+$("screenDistance").value;
+ const detector=$("detector").checked;
+ const white=$("light").value==="white";
+ for(let y=0;y<h;y++){
+  const mm=(y-h/2)/h*12;
+  let I=Math.cos(Math.PI*d*mm*1e-3/(lambda*1e-6*L))**2;
+  const envelope=Math.pow(
+   Math.sinc ? Math.sinc(mm*width*1e-3/(lambda*1e-6*L)) :
+   (mm===0?1:Math.sin(Math.PI*mm*width/(lambda*.001*L))/
+    (Math.PI*mm*width/(lambda*.001*L)),2);
+  I*=envelope;
+  if(detector)I=.5+.5*Math.cos(Math.PI*d*mm*1e-3/(lambda*1e-6*L));
+  I=Math.max(0,Math.min(1,I));
+  for(let x=0;x<w;x++){
+   let k=(y*w+x)*4;
+   let edge=Math.min(1,x/35,(w-x)/35);
+   let v=I*edge*+$("intensity").value/100;
+   if(white){
+    im.data[k]=v*255;im.data[k+1]=v*245;im.data[k+2]=v*220;
+   }else{
+    let hue=380+(lambda-380)/370*190;
+    const rgb=hsl(hue/360,.95,.48);
+    im.data[k]=rgb[0]*v;
+    im.data[k+1]=rgb[1]*v;
+    im.data[k+2]=rgb[2]*v;
+   }
+   im.data[k+3]=255;
+  }
+ }
+ tx.putImageData(im,0,0);
+ texture.needsUpdate=true;
+}
+function hsl(h,s,l){
+ let a=s*Math.min(l,1-l);
+ const f=n=>{
+  let k=(n+h*12)%12;
+  return l-a*Math.max(-1,Math.min(k-3,9-k,1));
+ };
+ return [f(0)*255,f(8)*255,f(4)*255];
+}
+
+// Screen frame
+for(let z of [-1.12,1.12]){
+ const rail=box(.2,2.9,.07,gold,screenX,1.4,z);
+ screenGroup.add(rail);
+}
+
+// Support feet
+for(let x of [-3.8,0,3.7]){
+ box(.2,.35,.25,metal,x,.25,0);
+}
+
+// Animated wavefront rings
+const waves=[];
+for(let j=0;j<12;j++){
+ const ring=new THREE.Mesh(
+  new THREE.TorusGeometry(.5,.012,8,64),
+  new THREE.MeshBasicMaterial({color:0x36f8d0,transparent:true,opacity:.45})
+ );
+ ring.rotation.y=Math.PI/2;
+ ring.position.set(-2.8,.55,0);
+ ring.userData={offset:j/12};
+ scene.add(ring);waves.push(ring);
+}
+
+// Particle system
+const particleMaterial=new THREE.MeshBasicMaterial({color:0xffe8a1});
+const photonGeo=new THREE.SphereGeometry(.045,12,12);
+let photons=[];
+function emit(n=40){
+ for(let i=0;i<n;i++){
+  const p=new THREE.Mesh(photonGeo,particleMaterial);
+  p.position.set(-3,.55+(Math.random()-.5)*.05,(Math.random()-.5)*.04);
+  scene.add(p);
+  photons.push({mesh:p,t:Math.random()*.1,z:(Math.random()-.5)*.12});
+ }
+}
+function updatePhotons(dt){
+ const mode=$("mode").value;
+ const visible=mode!=="wave"&&$("particles").checked;
+ photons.forEach(p=>{
+  p.t+=dt*(.5+ +$("intensity").value/100);
+  const t=p.t;
+  p.mesh.visible=visible&&t<1;
+  if(t<1){
+   p.mesh.position.x=-3+t*6.7;
+   p.mesh.position.y=.55+Math.sin(t*8+p.z)*.025;
+   p.mesh.position.z=p.z;
+  }
+ });
+ photons=photons.filter(p=>{
+  if(p.t>1){scene.remove(p.mesh);return false}
+  return true;
+ });
+}
+let clock=new THREE.Clock();
+let running=true;
+
+function updateControls(){
+ const lambda=+$("wavelength").value;
+ const d=+$("distance").value;
+ const L=+$("screenDistance").value;
+ $("wv").textContent=lambda+" nm";
+ $("iv").textContent=$("intensity").value+"%";
+ $("dv").textContent=d.toFixed(2)+" mm";
+ $("swv").textContent=$("slitWidth").value+" mm";
+ $("lv").textContent=L.toFixed(2)+" m";
+ $("posv").textContent=$("screenPos").value;
+ $("platev").textContent=$("platePos").value;
+
+ $("waveStat").textContent=lambda+" nm";
+ $("slitStat").textContent=d.toFixed(2)+" mm";
+ $("fringe").textContent=(lambda*L/d).toFixed(2)+" mm";
+
+ screenGroup.position.x=+$("screenPos").value;
+ plateGroup.position.x=+$("platePos").value;
+ screenGroup.position.x+=0;
+ plateGroup.position.x+=0;
+
+ laserBeam.visible=$("beam").checked;
+ waves.forEach(w=>w.visible=$("waves").checked&&$("mode").value!=="particle");
+ screenSurface.visible=true;
+ updatePattern();
+}
+document.querySelectorAll("input,select").forEach(e=>{
+ e.addEventListener("input",updateControls);
+ e.addEventListener("change",updateControls);
 });
-btnSingle.addEventListener('click', () => {
-params.slits = 1;
-btnSingle.classList.add('active');
-btnDouble.classList.remove('active');
-sliderSep.disabled = true;
-hits = new Array();
-updateReadout();
-});
-btnPause.addEventListener('click', () => {
-params.paused = !params.paused;
-btnPause.innerText = params.paused ? "Resume" : "Pause";
-btnPause.classList.toggle('active', params.paused);
-});
-function setCamView(btn, rY, rX, z) {
-camIso.classList.remove('active');
-camTop.classList.remove('active');
-camFront.classList.remove('active');
-btn.classList.add('active');
-cam.rotY = rY;
-cam.rotX = rX;
-cam.zoom = z;
+
+function preset(v){
+ if(v==="front"){
+  camera.position.set(0,2,10);
+ }else if(v==="top"){
+  camera.position.set(0,12,.01);
+ }else{
+  camera.position.set(7,5,8);
+ }
+ orbit.target.set(0,1,0);orbit.update();
 }
-camIso.addEventListener('click', () => setCamView(camIso, -0.55, 0.45, 25));
-camTop.addEventListener('click', () => setCamView(camTop, 0.0, 1.52, 24));
-camFront.addEventListener('click', () => setCamView(camFront, 0.0, 0.08, 32));
-function updateReadout() {
-const deltaY = ((params.wavelengthNm * 1e-6) * (params.screenDist * 1000)) / params.slitSep;
-document.getElementById('out-fringe').innerText = params.slits === 1 ? "Single Diffraction" : deltaY.toFixed(2) + " mm";
-const stateEl = document.getElementById('out-state');
-if (params.slits === 1) {
-stateEl.innerText = "Single-Slit Diffraction";
-stateEl.style.color = "#38bdf8";
-} else if (params.observer === 0) {
-stateEl.innerText = "Full Superposition";
-stateEl.style.color = "#34d399";
-} else if (params.observer < 1) {
-stateEl.innerText = "Partial Decoherence";
-stateEl.style.color = "#fbbf24";
-} else {
-stateEl.innerText = "Collapsed (Classical)";
-stateEl.style.color = "#fb7185";
+$("home").onclick=()=>preset("iso");
+$("emit").onclick=()=>emit(60);
+$("play").onclick=()=>{
+ running=!running;
+ $("play").textContent=running?"Ⅱ Pause":"▶ Play";
+ $("play").classList.toggle("active",running);
+ $("runStatus").textContent=running?"● LIVE SIMULATION":"● PAUSED";
+};
+$("reset").onclick=()=>{
+ $("wavelength").value=600;
+ $("intensity").value=80;
+ $("distance").value=.5;
+ $("slitWidth").value=.1;
+ $("screenDistance").value=1;
+ $("screenPos").value=0;
+ $("platePos").value=0;
+ $("mode").value="wave";
+ $("light").value="laser";
+ $("detector").checked=false;
+ $("waves").checked=true;
+ $("beam").checked=true;
+ $("labels").checked=true;
+ $("particles").checked=true;
+ photons.forEach(p=>scene.remove(p.mesh));photons=[];
+ updateControls();preset("iso");
+};
+
+function resize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
 }
+window.addEventListener("resize",resize);
+
+const pattern=$("pattern"),pc=pattern.getContext("2d");
+function graph(){
+ const w=pattern.clientWidth,h=pattern.clientHeight;
+ if(!w||!h)return;
+ pattern.width=w*devicePixelRatio;
+ pattern.height=h*devicePixelRatio;
+ pc.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ pc.fillStyle="#07101e";pc.fillRect(0,0,w,h);
+ pc.beginPath();
+ for(let x=0;x<w;x++){
+  let y=(x-w/2)/w*12;
+  let lambda=+$("wavelength").value;
+  let d=+$("distance").value;
+  let L=+$("screenDistance").value;
+  let I=Math.cos(Math.PI*d*y/(lambda*.001*L))**2;
+  let py=h-8-I*(h-20);
+  if(x===0)pc.moveTo(x,py);else pc.lineTo(x,py);
+ }
+ pc.strokeStyle="#45f2c5";pc.lineWidth=2;pc.stroke();
 }
-function updateParams() {
-params.wavelengthNm = parseFloat(sliderWave.value);
-params.slitSep = parseFloat(sliderSep.value);
-params.slitWidth = parseFloat(sliderWidth.value);
-params.screenDist = parseFloat(sliderDist.value);
-params.observer = parseFloat(sliderObs.value) / 100;
-document.getElementById('val-wave').innerText = params.wavelengthNm + " nm (" + getColorName(params.wavelengthNm) + ")";
-document.getElementById('val-sep').innerText = params.slitSep.toFixed(1) + " mm";
-document.getElementById('val-width').innerText = params.slitWidth.toFixed(1) + " mm";
-document.getElementById('val-dist').innerText = params.screenDist.toFixed(1) + " m";
-document.getElementById('val-obs').innerText = Math.round(params.observer * 100) + "%";
-hits = new Array();
-updateReadout();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ if(running){
+  waves.forEach(w=>{
+   let t=(clock.elapsedTime*.7+w.userData.offset)%1;
+   w.scale.setScalar(.2+t*1.8);
+   w.material.opacity=(1-t)*.55;
+  });
+  updatePhotons(dt);
+ }
+ orbit.update();
+ renderer.render(scene,camera);
+ graph();
 }
-sliderWave.addEventListener('input', updateParams);
-sliderSep.addEventListener('input', updateParams);
-sliderWidth.addEventListener('input', updateParams);
-sliderDist.addEventListener('input', updateParams);
-sliderObs.addEventListener('input', updateParams);
-sliderRate.addEventListener('input', () => {
-params.particleCount = parseInt(sliderRate.value);
-const label = params.particleCount < 70 ? "Low" : (params.particleCount < 160 ? "Medium" : "High");
-document.getElementById('val-rate').innerText = label;
-rebuildParticles();
-});
-btnReset.addEventListener('click', () => { hits = new Array(); });
-updateReadout();
-// Main Render Loop
-let time = 0;
-function render() {
-if (!params.paused) {
-time += 0.16;
-}
-const rgb = wavelengthToRGB(params.wavelengthNm);
-const beamSolid = rgb(${rgb.r}, ${rgb.g}, ${rgb.b});
-const beamWave = rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.55);
-const screenZ = -3 + params.screenDist;
-ctx.fillStyle = '#050510';
-ctx.fillRect(0, 0, width, height);
-// 1. Floor Grid
-ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
-ctx.lineWidth = 1;
-for (let x = -14; x <= 14; x += 2) {
-const p1 = project(x, -3, -15);
-const p2 = project(x, -3, 16);
-ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-}
-for (let z = -14; z <= 16; z += 2) {
-const p1 = project(-14, -3, z);
-const p2 = project(14, -3, z);
-ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-}
-// 2. Laser Source (Z = -13)
-drawBox(0, 0, -13, 1.4, 1.4, 2.6, 'rgba(51, 65, 85, 0.9)', '#64748b');
-drawBox(0, 0, -11.6, 0.6, 0.6, 0.3, beamSolid, '#ffffff');
-// 3. Wave Mesh OR Quantum Particles
-if (params.mode === 'wave' && params.observer < 0.7) {
-const waveLenSim = (params.wavelengthNm / 532) * 1.2;
-const k = (2 * Math.PI) / waveLenSim;
-ctx.strokeStyle = beamWave;
-ctx.lineWidth = 1.2;
-for (let z = -11.5; z <= screenZ; z += 0.45) {
-ctx.beginPath();
-let started = false;
-for (let x = -8; x <= 8; x += 0.4) {
-let y = -1.2;
-if (z < -3) {
-if (Math.abs(x) < 3.5) {
-y += Math.sin(k * z - time) * 0.45;
-}
-} else {
-const dz = z - (-3);
-if (params.slits === 1) {
-const r0 = Math.sqrt(x * x + dz * dz);
-y += (Math.sin(k * r0 - time) / Math.sqrt(r0 + 1)) * 1.2;
-} else {
-const s1 = -params.slitSep / 2;
-const s2 = params.slitSep / 2;
-const r1 = Math.sqrt(Math.pow(x - s1, 2) + dz * dz);
-const r2 = Math.sqrt(Math.pow(x - s2, 2) + dz * dz);
-const amp1 = Math.sin(k * r1 - time) / Math.sqrt(r1 + 1);
-const amp2 = Math.sin(k * r2 - time) / Math.sqrt(r2 + 1);
-y += (amp1 + amp2) * 0.9 * (1 - params.observer * 0.5);
-}
-}
-const pt = project(x, y, z);
-if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
-else { ctx.lineTo(pt.x, pt.y); }
-}
-ctx.stroke();
-}
-} else {
-for (let idx = 0; idx < particles.length; idx++) {
-const p = particles.at(idx);
-if (!params.paused) {
-const prevZ = p.z;
-p.z += 0.28;
-if (prevZ < -3 && p.z >= -3) {
-const halfW = params.slitWidth / 2;
-let passed = false;
-if (params.slits === 1) {
-passed = Math.abs(p.x) <= halfW;
-} else {
-const s1 = -params.slitSep / 2;
-const s2 = params.slitSep / 2;
-passed = Math.abs(p.x - s1) <= halfW || Math.abs(p.x - s2) <= halfW;
-}
-if (!passed) {
-const np = createParticle(false);
-p.x = np.x; p.y = np.y; p.z = np.z; p.startX = np.startX; p.targetX = np.targetX;
-continue;
-} else {
-let tx, prob;
-do {
-tx = (Math.random() - 0.5) * 16;
-prob = getIntensity(tx);
-} while (Math.random() > prob);
-p.startX = p.x;
-p.targetX = tx;
-}
-}
-if (p.z > -3) {
-const prog = (p.z - (-3)) / params.screenDist;
-p.x = p.startX + (p.targetX - p.startX) * prog;
-}
-if (p.z >= screenZ) {
-hits.push({ x: p.x, y: p.y });
-if (hits.length > 2000) hits.shift();
-const np = createParticle(false);
-p.x = np.x; p.y = np.y; p.z = np.z; p.startX = np.startX; p.targetX = np.targetX;
-continue;
-}
-}
-const pt = project(p.x, p.y, p.z);
-ctx.fillStyle = beamSolid;
-ctx.beginPath();
-ctx.arc(pt.x, pt.y, Math.max(1.5, pt.scale * 0.12), 0, Math.PI * 2);
-ctx.fill();
-}
-}
-// 4. Barrier (Z = -3)
-const totalW = 16;
-const w = params.slitWidth;
-if (params.slits === 1) {
-const sideW = (totalW - w) / 2;
-drawBox(-(w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
-drawBox((w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
-} else {
-const sep = params.slitSep;
-const centerW = Math.max(0.1, sep - w);
-const sideW = (totalW - sep - w) / 2;
-drawBox(-(sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
-drawBox(0, 0, -3, centerW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
-drawBox((sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
-// Observer Sensors at Slits
-if (params.observer > 0) {
-const sensorAlpha = 0.3 + params.observer * 0.7;
-drawBox(-sep / 2, 3.1, -3, 0.7, 0.5, 0.6, rgba(255, 42, 109, ${sensorAlpha}), '#ffffff');
-drawBox(sep / 2, 3.1, -3, 0.7, 0.5, 0.6, rgba(255, 42, 109, ${sensorAlpha}), '#ffffff');
-}
-}
-// 5. Detector Screen
-drawBox(0, 0, screenZ, 16, 5.5, 0.25, 'rgba(10, 15, 30, 0.92)', '#334155');
-if (params.mode === 'wave' && params.observer < 0.7) {
-const strips = 90;
-const stripW = 16 / strips;
-for (let i = 0; i < strips; i++) {
-const sx = -8 + (i + 0.5) * stripW;
-const intensity = getIntensity(sx);
-if (intensity > 0.04) {
-const p1 = project(sx - stripW / 2, -2.6, screenZ - 0.15);
-const p2 = project(sx + stripW / 2, -2.6, screenZ - 0.15);
-const p3 = project(sx + stripW / 2, 2.6, screenZ - 0.15);
-const p4 = project(sx - stripW / 2, 2.6, screenZ - 0.15);
-ctx.fillStyle = rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${Math.min(0.95, intensity)});
-ctx.beginPath();
-ctx.moveTo(p1.x, p1.y);
-ctx.lineTo(p2.x, p2.y);
-ctx.lineTo(p3.x, p3.y);
-ctx.lineTo(p4.x, p4.y);
-ctx.closePath();
-ctx.fill();
-}
-}
-} else {
-ctx.fillStyle = rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.9);
-for (let i = 0; i < hits.length; i++) {
-const h = hits.at(i);
-const pt = project(h.x, h.y, screenZ - 0.15);
-ctx.beginPath();
-ctx.arc(pt.x, pt.y, Math.max(1.2, pt.scale * 0.09), 0, Math.PI * 2);
-ctx.fill();
-}
-}
-// 6. Live Intensity Graph Overlay (Above Detector Screen)
-const graphBaseY = 3.1;
-const graphMaxH = 2.4;
-// Graph Axis Baseline
-const axLeft = project(-8, graphBaseY, screenZ);
-const axRight = project(8, graphBaseY, screenZ);
-ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-ctx.lineWidth = 1;
-ctx.beginPath();
-ctx.moveTo(axLeft.x, axLeft.y);
-ctx.lineTo(axRight.x, axRight.y);
-ctx.stroke();
-// Graph Curve Fill & Stroke
-ctx.beginPath();
-ctx.moveTo(axLeft.x, axLeft.y);
-for (let sx = -8; sx <= 8; sx += 0.15) {
-const intensity = getIntensity(sx);
-const pt = project(sx, graphBaseY + intensity * graphMaxH, screenZ);
-ctx.lineTo(pt.x, pt.y);
-}
-ctx.lineTo(axRight.x, axRight.y);
-ctx.closePath();
-ctx.fillStyle = rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.25);
-ctx.fill();
-ctx.strokeStyle = '#ffffff';
-ctx.lineWidth = 1.6;
-ctx.stroke();
-requestAnimationFrame(render);
-}
-render();
+resize();updateControls();animate();
+</script>
+</body>
+</html>
+
 
