@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Double Slit Experiment 3D Model</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050510;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(15, 20, 35, 0.85);
+            backdrop-filter: blur(8px);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            width: 280px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        h2 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            color: #00e5ff;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 5px;
+            color: #cfd8dc;
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #00e5ff;
+        }
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            background: #1e293b;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: 0.2s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        button.active {
+            background: #00e5ff;
+            color: #050510;
+        }
+        button:hover:not(.active) {
+            background: #334155;
+        }
+        .hint {
+            margin-top: 12px;
+            font-size: 11px;
+            color: #90a4ae;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div id="controls">
+    <h2>Double Slit 3D Simulation</h2>
+    
+    <div class="control-group">
+        <label>Mode (मोड चुनें):</label>
+        <div class="btn-group">
+            <button id="btn-wave" class="active">Wave (तरंग)</button>
+            <button id="btn-particle">Quantum Particles</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>Slit Separation (दूरी): <span id="val-sep">3.0</span></label>
+        <input type="range" id="slit-sep" min="1.5" max="6.0" step="0.1" value="3.0">
+    </div>
+
+    <div class="control-group">
+        <label>Wavelength (तरंगदैर्ध्य): <span id="val-wave">1.2</span></label>
+        <input type="range" id="wavelength" min="0.6" max="2.5" step="0.1" value="1.2">
+    </div>
+
+    <div class="control-group">
+        <label>Slit Width (चौड़ाई): <span id="val-width">0.5</span></label>
+        <input type="range" id="slit-width" min="0.2" max="1.2" step="0.1" value="0.5">
+    </div>
+
+    <button id="btn-reset" style="width: 100%; margin-top: 5px;">Clear Screen (स्क्रीन साफ़ करें)</button>
+
+    <div class="hint">
+        🖱️ <b>Rotate:</b> Left Click + Drag<br>
+        🔍 <b>Zoom:</b> Scroll Wheel<br>
+        ✋ <b>Pan:</b> Right Click + Drag
+    </div>
+</div>
+
+<div id="canvas-container"></div>
+
+<!-- Three.js और OrbitControls CDN -->
+<script src="https://cloudflare.com"></script>
+<script src="https://jsdelivr.net"></script>
+
+<script>
+    // 1. Scene, Camera, Renderer Setup
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050510, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(18, 14, 22);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+
+    // 2. Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0x00e5ff, 0.8);
+    dirLight.position.set(10, 20, 10);
+    scene.add(dirLight);
+
+    // Grid Helper (Floor)
+    const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+    gridHelper.position.y = -3.5;
+    scene.add(gridHelper);
+
+    // Simulation Parameters
+    let params = {
+        mode: 'wave', // 'wave' or 'particle'
+        slitSep: 3.0,
+        wavelength: 1.2,
+        slitWidth: 0.5
+    };
+
+    // 3. Laser Source (Left Side: Z = -12)
+    const laserGroup = new THREE.Group();
+    const laserBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.6, 0.6, 3, 32),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 })
+    );
+    laserBody.rotation.x = Math.PI / 2;
+    laserGroup.add(laserBody);
+
+    const laserTip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 32),
+        new THREE.MeshBasicMaterial({ color: 0x00e5ff })
+    );
+    laserTip.rotation.x = Math.PI / 2;
+    laserTip.position.z = 1.55;
+    laserGroup.add(laserTip);
+
+    laserGroup.position.set(0, 0, -13);
+    scene.add(laserGroup);
+
+    // 4. Double Slit Barrier (Middle: Z = -3)
+    const barrierGroup = new THREE.Group();
+    barrierGroup.position.set(0, 0, -3);
+    scene.add(barrierGroup);
+
+    const barrierMat = new THREE.MeshStandardMaterial({ 
+        color: 0x1e293b, 
+        roughness: 0.4, 
+        metalness: 0.5 
+    });
+
+    let leftWall, centerWall, rightWall;
+
+    function buildBarrier() {
+        while(barrierGroup.children.length > 0){ 
+            barrierGroup.remove(barrierGroup.children[0]); 
+        }
+
+        const totalWidth = 16;
+        const height = 6;
+        const depth = 0.3;
+
+        const sep = params.slitSep;
+        const w = params.slitWidth;
+
+        // Center pillar between the two slits
+        const centerW = Math.max(0.1, sep - w);
+        centerWall = new THREE.Mesh(new THREE.BoxGeometry(centerW, height, depth), barrierMat);
+        barrierGroup.add(centerWall);
+
+        // Side walls
+        const sideW = (totalWidth - sep - w) / 2;
+        leftWall = new THREE.Mesh(new THREE.BoxGeometry(sideW, height, depth), barrierMat);
+        leftWall.position.x = -(sep/2 + w/2 + sideW/2);
+        barrierGroup.add(leftWall);
+
+        rightWall = new THREE.Mesh(new THREE.BoxGeometry(sideW, height, depth), barrierMat);
+        rightWall.position.x = (sep/2 + w/2 + sideW/2);
+        barrierGroup.add(rightWall);
+    }
+    buildBarrier();
+
+    // 5. Detector Screen with Dynamic Canvas Texture (Right Side: Z = 11)
+    const screenCanvas = document.createElement('canvas');
+    screenCanvas.width = 512;
+    screenCanvas.height = 256;
+    const ctx = screenCanvas.getContext('2d');
+
+    const screenTexture = new THREE.CanvasTexture(screenCanvas);
+    const screenMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 6, 0.3),
+        new THREE.MeshBasicMaterial({ map: screenTexture })
+    );
+    screenMesh.position.set(0, 0, 11);
+    scene.add(screenMesh);
+
+    // Screen Frame
+    const frameMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(16.4, 6.4, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    );
+    frameMesh.position.set(0, 0, 11.05);
+    scene.add(frameMesh);
+
+    // Calculate Interference Intensity at screen X (-8 to +8)
+    function getIntensity(x) {
+        const L = 14; // Distance from barrier (-3) to screen (11)
+        const d = params.slitSep;
+        const a = params.slitWidth;
+        const lambda = params.wavelength;
+
+        const sinTheta = x / Math.sqrt(x * x + L * L);
+        
+        // Interference term: cos^2(pi * d * sinTheta / lambda)
+        const phi = (Math.PI * d * sinTheta) / lambda;
+        const interference = Math.pow(Math.cos(phi), 2);
+
+        // Single-slit diffraction envelope: (sin(beta)/beta)^2
+        const beta = (Math.PI * a * sinTheta) / lambda;
+        const diffraction = beta === 0 ? 1 : Math.pow(Math.sin(beta) / beta, 2);
+
+        return interference * diffraction;
+    }
+
+    function drawWavePatternOnScreen() {
+        ctx.fillStyle = '#050814';
+        ctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
+
+        for (let px = 0; px < screenCanvas.width; px++) {
+            const x = ((px / screenCanvas.width) - 0.5) * 16;
+            const intensity = getIntensity(x);
+            
+            const alpha = Math.min(1, intensity * 1.2);
+            ctx.fillStyle = `rgba(0, 229, 255, ${alpha})`;
+            ctx.fillRect(px, 0, 1, screenCanvas.height);
+        }
+        screenTexture.needsUpdate = true;
+    }
+
+    function clearScreen() {
+        ctx.fillStyle = '#050814';
+        ctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
+        screenTexture.needsUpdate = true;
+    }
+
+    // 6. 3D Wave Plane (Shows ripples from laser -> slits -> screen)
+    const waveGeo = new THREE.PlaneGeometry(16, 24, 120, 180);
+    waveGeo.rotateX(-Math.PI / 2);
+    const waveMat = new THREE.MeshStandardMaterial({
+        color: 0x00e5ff,
+        emissive: 0x004466,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.45
+    });
+    const waveMesh = new THREE.Mesh(waveGeo, waveMat);
+    waveMesh.position.set(0, -1.5, -1); // Spans from Z = -13 to Z = +11
+    scene.add(waveMesh);
+
+Use code with caution.
+// 7. Quantum Particles System
+const particleCount = 150;
+const particles = [];
+const particleGeo = new THREE.SphereGeometry(0.12, 8, 8);
+const particleMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+for (let i = 0; i < particleCount; i++) {
+const mesh = new THREE.Mesh(particleGeo, particleMat);
+resetParticle(mesh, true);
+mesh.visible = false;
+scene.add(mesh);
+particles.push(mesh);
+}
+function resetParticle(p, randomZ = false) {
+p.position.z = randomZ ? -11.5 + Math.random() * 22 : -11.5;
+p.position.y = (Math.random() - 0.5) * 3.5;
+if (p.position.z < -3) {
+// Before barrier: narrow beam
+p.position.x = (Math.random() - 0.5) * (params.slitSep + params.slitWidth + 0.5);
+p.userData.targetX = p.position.x;
+} else {
+// After barrier: pick target using Rejection Sampling based on Interference Intensity
+let tx, prob;
+do {
+tx = (Math.random() - 0.5) * 16;
+prob = getIntensity(tx);
+} while (Math.random() > prob);
+const chosenSlit = Math.random() < 0.5 ? -params.slitSep / 2 : params.slitSep / 2;
+p.userData.startX = chosenSlit;
+p.userData.targetX = tx;
+const progress = (p.position.z - (-3)) / 14;
+p.position.x = p.userData.startX + (p.userData.targetX - p.userData.startX) * progress;
+}
+}
+function drawParticleHit(x, y) {
+const px = ((x / 16) + 0.5) * screenCanvas.width;
+const py = ((y / 6) + 0.5) * screenCanvas.height;
+ctx.fillStyle = 'rgba(0, 255, 204, 0.85)';
+ctx.beginPath();
+ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+ctx.fill();
+screenTexture.needsUpdate = true;
+}
+// 8. UI Controls Event Listeners
+const btnWave = document.getElementById('btn-wave');
+const btnParticle = document.getElementById('btn-particle');
+const sliderSep = document.getElementById('slit-sep');
+const sliderWave = document.getElementById('wavelength');
+const sliderWidth = document.getElementById('slit-width');
+const btnReset = document.getElementById('btn-reset');
+btnWave.addEventListener('click', () => {
+params.mode = 'wave';
+btnWave.classList.add('active');
+btnParticle.classList.remove('active');
+waveMesh.visible = true;
+particles.forEach(p => p.visible = false);
+drawWavePatternOnScreen();
+});
+btnParticle.addEventListener('click', () => {
+params.mode = 'particle';
+btnParticle.classList.add('active');
+btnWave.classList.remove('active');
+waveMesh.visible = false;
+clearScreen();
+particles.forEach(p => {
+resetParticle(p, true);
+p.visible = true;
+});
+});
+function updateParameters() {
+params.slitSep = parseFloat(sliderSep.value);
+params.wavelength = parseFloat(sliderWave.value);
+params.slitWidth = parseFloat(sliderWidth.value);
+document.getElementById('val-sep').innerText = params.slitSep.toFixed(1);
+document.getElementById('val-wave').innerText = params.wavelength.toFixed(1);
+document.getElementById('val-width').innerText = params.slitWidth.toFixed(1);
+buildBarrier();
+if (params.mode === 'wave') {
+drawWavePatternOnScreen();
+} else {
+clearScreen();
+}
+}
+sliderSep.addEventListener('input', updateParameters);
+sliderWave.addEventListener('input', updateParameters);
+sliderWidth.addEventListener('input', updateParameters);
+btnReset.addEventListener('click', () => {
+if (params.mode === 'particle') clearScreen();
+else drawWavePatternOnScreen();
+});
+// Initial Screen Render
+drawWavePatternOnScreen();
+// 9. Animation Loop
+let clock = new THREE.Clock();
+function animate() {
+requestAnimationFrame(animate);
+const time = clock.getElapsedTime() * 6;
+if (params.mode === 'wave') {
+const pos = waveGeo.attributes.position;
+const k = (2 * Math.PI) / params.wavelength;
+for (let i = 0; i < pos.count; i++) {
+const vx = pos.getX(i);
+const vz = pos.getZ(i) - 1; // World Z coordinate (-13 to +11)
+let vy = 0;
+if (vz < -3) {
+// Plane wave before slits
+if (Math.abs(vx) < 4) {
+vy = Math.sin(k * vz - time) * 0.4;
+}
+} else {
+// Two circular interfering waves after slits
+const s1x = -params.slitSep / 2;
+const s2x = params.slitSep / 2;
+const dz = vz - (-3);
+const r1 = Math.sqrt(Math.pow(vx - s1x, 2) + dz * dz);
+const r2 = Math.sqrt(Math.pow(vx - s2x, 2) + dz * dz);
+const amp1 = Math.sin(k * r1 - time) / Math.sqrt(r1 + 1);
+const amp2 = Math.sin(k * r2 - time) / Math.sqrt(r2 + 1);
+vy = (amp1 + amp2) * 0.8;
+}
+pos.setY(i, vy);
+}
+pos.needsUpdate = true;
+} else {
+// Particle mode animation
+const speed = 0.25;
+particles.forEach(p => {
+const prevZ = p.position.z;
+p.position.z += speed;
+// Passing through the slit barrier at Z = -3
+if (prevZ < -3 && p.position.z >= -3) {
+const s1 = -params.slitSep / 2;
+const s2 = params.slitSep / 2;
+const halfW = params.slitWidth / 2;
+const inSlit1 = Math.abs(p.position.x - s1) <= halfW;
+const inSlit2 = Math.abs(p.position.x - s2) <= halfW;
+if (!inSlit1 && !inSlit2) {
+// Blocked by barrier
+resetParticle(p, false);
+return;
+} else {
+// Passed through slit -> set trajectory toward interference pattern
+let tx, prob;
+do {
+tx = (Math.random() - 0.5) * 16;
+prob = getIntensity(tx);
+} while (Math.random() > prob);
+p.userData.startX = p.position.x;
+p.userData.targetX = tx;
+}
+}
+// Interpolate X after barrier
+if (p.position.z > -3) {
+const progress = (p.position.z - (-3)) / 14;
+p.position.x = p.userData.startX + (p.userData.targetX - p.userData.startX) * progress;
+}
+// Hit the detector screen at Z = 11
+if (p.position.z >= 11) {
+drawParticleHit(p.position.x, p.position.y);
+resetParticle(p, false);
+}
+});
+}
+controls.update();
+renderer.render(scene, camera);
+}
+// Window Resize Handler
+window.addEventListener('resize', () => {
+camera.aspect = window.innerWidth / window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth, window.innerHeight);
+});
+animate();
