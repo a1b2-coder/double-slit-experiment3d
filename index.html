@@ -169,13 +169,11 @@
 
     // 3D to 2D Projection Function
     function project(x, y, z) {
-        // Rotate around Y axis
         const cosY = Math.cos(cam.rotY);
         const sinY = Math.sin(cam.rotY);
         let x1 = x * cosY - z * sinY;
         let z1 = z * cosY + x * sinY;
 
-        // Rotate around X axis
         const cosX = Math.cos(cam.rotX);
         const sinX = Math.sin(cam.rotX);
         let y2 = y * cosX - z1 * sinX;
@@ -261,15 +259,19 @@
             project(cx - hw, cy + hh, cz + hd)
         ];
 
-        const faces = [, // back, // front, // bottom, // top, // left
-            [1, 2, 6, 5]  // right
+        const faces = [,
+ ,
+ ,
+ ,
+ ,
+            [1, 2, 6, 5]
         ];
 
         ctx.fillStyle = fillStyle;
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = 1;
 
-        faces.forEach(f => {
+        for (let f of faces) {
             ctx.beginPath();
             ctx.moveTo(pts[f[0]].x, pts[f[0]].y);
             for (let i = 1; i < f.length; i++) {
@@ -278,7 +280,7 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-        });
+        }
     }
 
     // UI Controls
@@ -316,12 +318,13 @@
     sliderSep.addEventListener('input', updateParams);
     sliderWave.addEventListener('input', updateParams);
     sliderWidth.addEventListener('input', updateParams);
+    btnReset.addEventListener('click', () => { hits = []; });
+
+    // Main Render Loop
+    let time = 0;
+    function render() {
+        time += 0.15;
 Use code with caution.
-btnReset.addEventListener('click', () => { hits = []; });
-// Main Render Loop
-let time = 0;
-function render() {
-time += 0.15;
 ctx.fillStyle = '#050510';
 ctx.fillRect(0, 0, width, height);
 // 1. Floor Grid
@@ -343,8 +346,8 @@ drawBox(0, 0, -11.6, 0.6, 0.6, 0.3, '#00e5ff', '#ffffff');
 // 3. Wave Mesh OR Quantum Particles
 if (params.mode === 'wave') {
 const k = (2 * Math.PI) / params.wavelength;
-ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
-ctx.lineWidth = 1.1;
+ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+ctx.lineWidth = 1.2;
 for (let z = -11.5; z <= 11; z += 0.45) {
 ctx.beginPath();
 let started = false;
@@ -358,8 +361,8 @@ y += Math.sin(k * z - time) * 0.45;
 const s1 = -params.slitSep / 2;
 const s2 = params.slitSep / 2;
 const dz = z - (-3);
-const r1 = Math.sqrt((x - s1) ** 2 + dz * dz);
-const r2 = Math.sqrt((x - s2) ** 2 + dz * dz);
+const r1 = Math.sqrt(Math.pow(x - s1, 2) + dz * dz);
+const r2 = Math.sqrt(Math.pow(x - s2, 2) + dz * dz);
 const amp1 = Math.sin(k * r1 - time) / Math.sqrt(r1 + 1);
 const amp2 = Math.sin(k * r2 - time) / Math.sqrt(r2 + 1);
 y += (amp1 + amp2) * 0.9;
@@ -371,7 +374,6 @@ else { ctx.lineTo(pt.x, pt.y); }
 ctx.stroke();
 }
 } else {
-// Update & Draw Particles
 particles.forEach((p, idx) => {
 const prevZ = p.z;
 p.z += 0.28;
@@ -421,7 +423,6 @@ drawBox((sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59,
 // 5. Detector Screen (Z = 11)
 drawBox(0, 0, 11, 16, 5.5, 0.25, 'rgba(10, 15, 30, 0.9)', '#334155');
 if (params.mode === 'wave') {
-// Draw Interference Fringes on Screen
 const strips = 80;
 const stripW = 16 / strips;
 for (let i = 0; i < strips; i++) {
@@ -443,7 +444,6 @@ ctx.fill();
 }
 }
 } else {
-// Draw Particle Dots on Screen
 ctx.fillStyle = 'rgba(0, 255, 204, 0.9)';
 hits.forEach(h => {
 const pt = project(h.x, h.y, 10.85);
