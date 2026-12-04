@@ -11,23 +11,28 @@
             background-color: #050510;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: #ffffff;
+            user-select: none;
         }
-        #canvas-container {
+        canvas {
+            display: block;
             width: 100vw;
             height: 100vh;
-            display: block;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
         }
         #controls {
             position: absolute;
             top: 20px;
             left: 20px;
-            background: rgba(15, 20, 35, 0.85);
+            background: rgba(15, 20, 35, 0.88);
             backdrop-filter: blur(8px);
             padding: 20px;
             border-radius: 12px;
             border: 1px solid rgba(255, 255, 255, 0.15);
-            width: 280px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            width: 270px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
             z-index: 10;
         }
         h2 {
@@ -38,7 +43,7 @@
             padding-bottom: 8px;
         }
         .control-group {
-            margin-bottom: 15px;
+            margin-bottom: 14px;
         }
         label {
             display: flex;
@@ -55,7 +60,7 @@
         .btn-group {
             display: flex;
             gap: 8px;
-            margin-top: 10px;
+            margin-top: 8px;
         }
         button {
             flex: 1;
@@ -81,18 +86,9 @@
             margin-top: 12px;
             font-size: 11px;
             color: #90a4ae;
-            line-height: 1.4;
+            line-height: 1.5;
         }
     </style>
-    <!-- Modern Import Map for Three.js -->
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://jsdelivr.net",
-                "three/addons/": "https://jsdelivr.net"
-            }
-        }
-    </script>
 </head>
 <body>
 
@@ -109,12 +105,12 @@
 
     <div class="control-group">
         <label>Slit Separation (दूरी): <span id="val-sep">3.0</span></label>
-        <input type="range" id="slit-sep" min="1.5" max="6.0" step="0.1" value="3.0">
+        <input type="range" id="slit-sep" min="1.4" max="6.0" step="0.1" value="3.0">
     </div>
 
     <div class="control-group">
         <label>Wavelength (तरंगदैर्ध्य): <span id="val-wave">1.2</span></label>
-        <input type="range" id="wavelength" min="0.6" max="2.5" step="0.1" value="1.2">
+        <input type="range" id="wavelength" min="0.6" max="2.4" step="0.1" value="1.2">
     </div>
 
     <div class="control-group">
@@ -125,47 +121,76 @@
     <button id="btn-reset" style="width: 100%; margin-top: 5px;">Clear Screen (स्क्रीन साफ़ करें)</button>
 
     <div class="hint">
-        🖱️ <b>Rotate:</b> Left Click + Drag<br>
-        🔍 <b>Zoom:</b> Scroll Wheel<br>
-        ✋ <b>Pan:</b> Right Click + Drag
+        🖱️ <b>Rotate 3D:</b> Click + Drag<br>
+        🔍 <b>Zoom:</b> Mouse Scroll Wheel
     </div>
 </div>
 
-<div id="canvas-container"></div>
+<canvas id="simCanvas"></canvas>
 
-<script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
 
-    // 1. Scene, Camera, Renderer Setup
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050510, 0.015);
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(18, 14, 22);
+    window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    });
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    container.appendChild(renderer.domElement);
+    // Camera & 3D Projection State
+    let cam = {
+        rotY: -0.55,
+        rotX: 0.45,
+        zoom: 26
+    };
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
+    let isDragging = false;
+    let lastMouse = { x: 0, y: 0 };
 
-    // 2. Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-    scene.add(ambientLight);
+    canvas.addEventListener('mousedown', e => {
+        isDragging = true;
+        lastMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastMouse.x;
+        const dy = e.clientY - lastMouse.y;
+        cam.rotY += dx * 0.007;
+        cam.rotX = Math.max(0.1, Math.min(1.4, cam.rotX + dy * 0.007));
+        lastMouse = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener('wheel', e => {
+        cam.zoom = Math.max(12, Math.min(55, cam.zoom - e.deltaY * 0.02));
+    });
 
-    const dirLight = new THREE.DirectionalLight(0x00e5ff, 1.0);
-    dirLight.position.set(10, 20, 10);
-    scene.add(dirLight);
+    // 3D to 2D Projection Function
+    function project(x, y, z) {
+        // Rotate around Y axis
+        const cosY = Math.cos(cam.rotY);
+        const sinY = Math.sin(cam.rotY);
+        let x1 = x * cosY - z * sinY;
+        let z1 = z * cosY + x * sinY;
 
-    // Grid Helper (Floor)
-    const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
-    gridHelper.position.y = -3.5;
-    scene.add(gridHelper);
+        // Rotate around X axis
+        const cosX = Math.cos(cam.rotX);
+        const sinX = Math.sin(cam.rotX);
+        let y2 = y * cosX - z1 * sinX;
+        let z2 = z1 * cosX + y * sinX;
+
+        const fov = 35;
+        const dist = fov + z2;
+        const scale = (fov / Math.max(5, dist)) * cam.zoom;
+
+        return {
+            x: width * 0.56 + x1 * scale,
+            y: height * 0.52 - y2 * scale,
+            scale: scale
+        };
+    }
 
     // Simulation Parameters
     let params = {
@@ -175,85 +200,7 @@
         slitWidth: 0.5
     };
 
-    // 3. Laser Source (Z = -13)
-    const laserGroup = new THREE.Group();
-    const laserBody = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.6, 0.6, 3, 32),
-        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 })
-    );
-    laserBody.rotation.x = Math.PI / 2;
-    laserGroup.add(laserBody);
-
-    const laserTip = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 32),
-        new THREE.MeshBasicMaterial({ color: 0x00e5ff })
-    );
-    laserTip.rotation.x = Math.PI / 2;
-    laserTip.position.z = 1.55;
-    laserGroup.add(laserTip);
-
-    laserGroup.position.set(0, 0, -13);
-    scene.add(laserGroup);
-
-    // 4. Double Slit Barrier (Z = -3)
-    const barrierGroup = new THREE.Group();
-    barrierGroup.position.set(0, 0, -3);
-    scene.add(barrierGroup);
-
-    const barrierMat = new THREE.MeshStandardMaterial({ 
-        color: 0x334155, 
-        roughness: 0.4, 
-        metalness: 0.5 
-    });
-
-    function buildBarrier() {
-        while(barrierGroup.children.length > 0){ 
-            barrierGroup.remove(barrierGroup.children[0]); 
-        }
-
-        const totalWidth = 16;
-        const height = 6;
-        const depth = 0.3;
-
-        const sep = params.slitSep;
-        const w = params.slitWidth;
-
-        const centerW = Math.max(0.1, sep - w);
-        const centerWall = new THREE.Mesh(new THREE.BoxGeometry(centerW, height, depth), barrierMat);
-        barrierGroup.add(centerWall);
-
-        const sideW = (totalWidth - sep - w) / 2;
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(sideW, height, depth), barrierMat);
-        leftWall.position.x = -(sep/2 + w/2 + sideW/2);
-        barrierGroup.add(leftWall);
-
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(sideW, height, depth), barrierMat);
-        rightWall.position.x = (sep/2 + w/2 + sideW/2);
-        barrierGroup.add(rightWall);
-    }
-    buildBarrier();
-
-    // 5. Detector Screen (Z = 11)
-    const screenCanvas = document.createElement('canvas');
-    screenCanvas.width = 512;
-    screenCanvas.height = 256;
-    const ctx = screenCanvas.getContext('2d');
-
-    const screenTexture = new THREE.CanvasTexture(screenCanvas);
-    const screenMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(16, 6, 0.3),
-        new THREE.MeshBasicMaterial({ map: screenTexture })
-    );
-    screenMesh.position.set(0, 0, 11);
-    scene.add(screenMesh);
-
-    const frameMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(16.4, 6.4, 0.25),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a })
-    );
-    frameMesh.position.set(0, 0, 11.05);
-    scene.add(frameMesh);
-
+    // Physics Intensity Formula
     function getIntensity(x) {
         const L = 14;
         const d = params.slitSep;
@@ -270,173 +217,170 @@
         return interference * diffraction;
     }
 
-    function drawWavePatternOnScreen() {
-        ctx.fillStyle = '#050814';
-        ctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
+    // Particle System
+    let particles = [];
+    let hits = [];
+    const MAX_PARTICLES = 120;
 
-        for (let px = 0; px < screenCanvas.width; px++) {
-            const x = ((px / screenCanvas.width) - 0.5) * 16;
-            const intensity = getIntensity(x);
-            
-            const alpha = Math.min(1, intensity * 1.2);
-            ctx.fillStyle = `rgba(0, 229, 255, ${alpha})`;
-            ctx.fillRect(px, 0, 1, screenCanvas.height);
+    function createParticle(randomZ = false) {
+        const z = randomZ ? -12 + Math.random() * 23 : -12;
+        const y = (Math.random() - 0.5) * 3.5;
+        let x = (Math.random() - 0.5) * (params.slitSep + params.slitWidth + 0.6);
+        let startX = x;
+        let targetX = x;
+
+        if (z > -3) {
+            let tx, prob;
+            do {
+                tx = (Math.random() - 0.5) * 16;
+                prob = getIntensity(tx);
+            } while (Math.random() > prob);
+            startX = Math.random() < 0.5 ? -params.slitSep / 2 : params.slitSep / 2;
+            targetX = tx;
+            const prog = (z - (-3)) / 14;
+            x = startX + (targetX - startX) * prog;
         }
-        screenTexture.needsUpdate = true;
+        return { x, y, z, startX, targetX };
     }
 
-    function clearScreen() {
-        ctx.fillStyle = '#050814';
-        ctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
-        screenTexture.needsUpdate = true;
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+        particles.push(createParticle(true));
     }
 
-    // 6. 3D Wave Plane
-    const waveGeo = new THREE.PlaneGeometry(16, 24, 120, 180);
-    waveGeo.rotateX(-Math.PI / 2);
-    const waveMat = new THREE.MeshStandardMaterial({
-        color: 0x00e5ff,
-        emissive: 0x004466,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.45
+    // Helper: Draw 3D Box
+    function drawBox(cx, cy, cz, w, h, d, fillStyle, strokeStyle) {
+        const hw = w / 2, hh = h / 2, hd = d / 2;
+        const pts = [
+            project(cx - hw, cy - hh, cz - hd),
+            project(cx + hw, cy - hh, cz - hd),
+            project(cx + hw, cy + hh, cz - hd),
+            project(cx - hw, cy + hh, cz - hd),
+            project(cx - hw, cy - hh, cz + hd),
+            project(cx + hw, cy - hh, cz + hd),
+            project(cx + hw, cy + hh, cz + hd),
+            project(cx - hw, cy + hh, cz + hd)
+        ];
+
+        const faces = [, // back, // front, // bottom, // top, // left
+            [1, 2, 6, 5]  // right
+        ];
+
+        ctx.fillStyle = fillStyle;
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 1;
+
+        faces.forEach(f => {
+            ctx.beginPath();
+            ctx.moveTo(pts[f[0]].x, pts[f[0]].y);
+            for (let i = 1; i < f.length; i++) {
+                ctx.lineTo(pts[f[i]].x, pts[f[i]].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        });
+    }
+
+    // UI Controls
+    const btnWave = document.getElementById('btn-wave');
+    const btnParticle = document.getElementById('btn-particle');
+    const sliderSep = document.getElementById('slit-sep');
+    const sliderWave = document.getElementById('wavelength');
+    const sliderWidth = document.getElementById('slit-width');
+    const btnReset = document.getElementById('btn-reset');
+
+    btnWave.addEventListener('click', () => {
+        params.mode = 'wave';
+        btnWave.classList.add('active');
+        btnParticle.classList.remove('active');
     });
-    const waveMesh = new THREE.Mesh(waveGeo, waveMat);
-    waveMesh.position.set(0, -1.5, -1);
-    scene.add(waveMesh);
 
-    // 7. Quantum Particles System
-    const particleCount = 150;
-    const particles = [];
-    const particleGeo = new THREE.SphereGeometry(0.12, 8, 8);
-    const particleMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+    btnParticle.addEventListener('click', () => {
+        params.mode = 'particle';
+        btnParticle.classList.add('active');
+        btnWave.classList.remove('active');
+        hits = [];
+    });
 
-    for (let i = 0; i < particleCount; i++) {
+    function updateParams() {
+        params.slitSep = parseFloat(sliderSep.value);
+        params.wavelength = parseFloat(sliderWave.value);
+        params.slitWidth = parseFloat(sliderWidth.value);
+
+        document.getElementById('val-sep').innerText = params.slitSep.toFixed(1);
+        document.getElementById('val-wave').innerText = params.wavelength.toFixed(1);
+        document.getElementById('val-width').innerText = params.slitWidth.toFixed(1);
+        hits = [];
+    }
+
+    sliderSep.addEventListener('input', updateParams);
+    sliderWave.addEventListener('input', updateParams);
+    sliderWidth.addEventListener('input', updateParams);
 Use code with caution.
-const mesh = new THREE.Mesh(particleGeo, particleMat);
-resetParticle(mesh, true);
-mesh.visible = false;
-scene.add(mesh);
-particles.push(mesh);
+btnReset.addEventListener('click', () => { hits = []; });
+// Main Render Loop
+let time = 0;
+function render() {
+time += 0.15;
+ctx.fillStyle = '#050510';
+ctx.fillRect(0, 0, width, height);
+// 1. Floor Grid
+ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+ctx.lineWidth = 1;
+for (let x = -14; x <= 14; x += 2) {
+const p1 = project(x, -3, -15);
+const p2 = project(x, -3, 13);
+ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
 }
-function resetParticle(p, randomZ = false) {
-p.position.z = randomZ ? -11.5 + Math.random() * 22 : -11.5;
-p.position.y = (Math.random() - 0.5) * 3.5;
-if (p.position.z < -3) {
-p.position.x = (Math.random() - 0.5) * (params.slitSep + params.slitWidth + 0.5);
-p.userData.targetX = p.position.x;
-} else {
-let tx, prob;
-do {
-tx = (Math.random() - 0.5) * 16;
-prob = getIntensity(tx);
-} while (Math.random() > prob);
-const chosenSlit = Math.random() < 0.5 ? -params.slitSep / 2 : params.slitSep / 2;
-p.userData.startX = chosenSlit;
-p.userData.targetX = tx;
-const progress = (p.position.z - (-3)) / 14;
-p.position.x = p.userData.startX + (p.userData.targetX - p.userData.startX) * progress;
+for (let z = -14; z <= 12; z += 2) {
+const p1 = project(-14, -3, z);
+const p2 = project(14, -3, z);
+ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
 }
-}
-function drawParticleHit(x, y) {
-const px = ((x / 16) + 0.5) * screenCanvas.width;
-const py = ((y / 6) + 0.5) * screenCanvas.height;
-ctx.fillStyle = 'rgba(0, 255, 204, 0.85)';
-ctx.beginPath();
-ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-ctx.fill();
-screenTexture.needsUpdate = true;
-}
-// 8. UI Controls
-const btnWave = document.getElementById('btn-wave');
-const btnParticle = document.getElementById('btn-particle');
-const sliderSep = document.getElementById('slit-sep');
-const sliderWave = document.getElementById('wavelength');
-const sliderWidth = document.getElementById('slit-width');
-const btnReset = document.getElementById('btn-reset');
-btnWave.addEventListener('click', () => {
-params.mode = 'wave';
-btnWave.classList.add('active');
-btnParticle.classList.remove('active');
-waveMesh.visible = true;
-particles.forEach(p => p.visible = false);
-drawWavePatternOnScreen();
-});
-btnParticle.addEventListener('click', () => {
-params.mode = 'particle';
-btnParticle.classList.add('active');
-btnWave.classList.remove('active');
-waveMesh.visible = false;
-clearScreen();
-particles.forEach(p => {
-resetParticle(p, true);
-p.visible = true;
-});
-});
-function updateParameters() {
-params.slitSep = parseFloat(sliderSep.value);
-params.wavelength = parseFloat(sliderWave.value);
-params.slitWidth = parseFloat(sliderWidth.value);
-document.getElementById('val-sep').innerText = params.slitSep.toFixed(1);
-document.getElementById('val-wave').innerText = params.wavelength.toFixed(1);
-document.getElementById('val-width').innerText = params.slitWidth.toFixed(1);
-buildBarrier();
+// 2. Laser Source (Z = -13)
+drawBox(0, 0, -13, 1.4, 1.4, 2.6, 'rgba(51, 65, 85, 0.9)', '#64748b');
+drawBox(0, 0, -11.6, 0.6, 0.6, 0.3, '#00e5ff', '#ffffff');
+// 3. Wave Mesh OR Quantum Particles
 if (params.mode === 'wave') {
-drawWavePatternOnScreen();
-} else {
-clearScreen();
-}
-}
-sliderSep.addEventListener('input', updateParameters);
-sliderWave.addEventListener('input', updateParameters);
-sliderWidth.addEventListener('input', updateParameters);
-btnReset.addEventListener('click', () => {
-if (params.mode === 'particle') clearScreen();
-else drawWavePatternOnScreen();
-});
-drawWavePatternOnScreen();
-// 9. Animation Loop
-let clock = new THREE.Clock();
-function animate() {
-requestAnimationFrame(animate);
-const time = clock.getElapsedTime() * 6;
-if (params.mode === 'wave') {
-const pos = waveGeo.attributes.position;
 const k = (2 * Math.PI) / params.wavelength;
-for (let i = 0; i < pos.count; i++) {
-const vx = pos.getX(i);
-const vz = pos.getZ(i) - 1;
-let vy = 0;
-if (vz < -3) {
-if (Math.abs(vx) < 4) {
-vy = Math.sin(k * vz - time) * 0.4;
+ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+ctx.lineWidth = 1.1;
+for (let z = -11.5; z <= 11; z += 0.45) {
+ctx.beginPath();
+let started = false;
+for (let x = -8; x <= 8; x += 0.4) {
+let y = -1.2;
+if (z < -3) {
+if (Math.abs(x) < 3.5) {
+y += Math.sin(k * z - time) * 0.45;
 }
 } else {
-const s1x = -params.slitSep / 2;
-const s2x = params.slitSep / 2;
-const dz = vz - (-3);
-const r1 = Math.sqrt(Math.pow(vx - s1x, 2) + dz * dz);
-const r2 = Math.sqrt(Math.pow(vx - s2x, 2) + dz * dz);
+const s1 = -params.slitSep / 2;
+const s2 = params.slitSep / 2;
+const dz = z - (-3);
+const r1 = Math.sqrt((x - s1) ** 2 + dz * dz);
+const r2 = Math.sqrt((x - s2) ** 2 + dz * dz);
 const amp1 = Math.sin(k * r1 - time) / Math.sqrt(r1 + 1);
 const amp2 = Math.sin(k * r2 - time) / Math.sqrt(r2 + 1);
-vy = (amp1 + amp2) * 0.8;
+y += (amp1 + amp2) * 0.9;
 }
-pos.setY(i, vy);
+const pt = project(x, y, z);
+if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+else { ctx.lineTo(pt.x, pt.y); }
 }
-pos.needsUpdate = true;
+ctx.stroke();
+}
 } else {
-const speed = 0.25;
-particles.forEach(p => {
-const prevZ = p.position.z;
-p.position.z += speed;
-if (prevZ < -3 && p.position.z >= -3) {
+// Update & Draw Particles
+particles.forEach((p, idx) => {
+const prevZ = p.z;
+p.z += 0.28;
+if (prevZ < -3 && p.z >= -3) {
 const s1 = -params.slitSep / 2;
 const s2 = params.slitSep / 2;
 const halfW = params.slitWidth / 2;
-const inSlit1 = Math.abs(p.position.x - s1) <= halfW;
-const inSlit2 = Math.abs(p.position.x - s2) <= halfW;
-if (!inSlit1 && !inSlit2) {
-resetParticle(p, false);
+if (Math.abs(p.x - s1) > halfW && Math.abs(p.x - s2) > halfW) {
+particles[idx] = createParticle(false);
 return;
 } else {
 let tx, prob;
@@ -444,26 +388,73 @@ do {
 tx = (Math.random() - 0.5) * 16;
 prob = getIntensity(tx);
 } while (Math.random() > prob);
-p.userData.startX = p.position.x;
-p.userData.targetX = tx;
+p.startX = p.x;
+p.targetX = tx;
 }
 }
-if (p.position.z > -3) {
-const progress = (p.position.z - (-3)) / 14;
-p.position.x = p.userData.startX + (p.userData.targetX - p.userData.startX) * progress;
+if (p.z > -3) {
+const prog = (p.z - (-3)) / 14;
+p.x = p.startX + (p.targetX - p.startX) * prog;
 }
-if (p.position.z >= 11) {
-drawParticleHit(p.position.x, p.position.y);
-resetParticle(p, false);
+if (p.z >= 11) {
+hits.push({ x: p.x, y: p.y });
+if (hits.length > 1500) hits.shift();
+particles[idx] = createParticle(false);
+} else {
+const pt = project(p.x, p.y, p.z);
+ctx.fillStyle = '#00ffcc';
+ctx.beginPath();
+ctx.arc(pt.x, pt.y, Math.max(1.5, pt.scale * 0.12), 0, Math.PI * 2);
+ctx.fill();
 }
 });
 }
-controls.update();
-renderer.render(scene, camera);
+// 4. Double Slit Barrier (Z = -3)
+const totalW = 16;
+const sep = params.slitSep;
+const w = params.slitWidth;
+const centerW = Math.max(0.1, sep - w);
+const sideW = (totalW - sep - w) / 2;
+drawBox(-(sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
+drawBox(0, 0, -3, centerW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
+drawBox((sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
+// 5. Detector Screen (Z = 11)
+drawBox(0, 0, 11, 16, 5.5, 0.25, 'rgba(10, 15, 30, 0.9)', '#334155');
+if (params.mode === 'wave') {
+// Draw Interference Fringes on Screen
+const strips = 80;
+const stripW = 16 / strips;
+for (let i = 0; i < strips; i++) {
+const sx = -8 + (i + 0.5) * stripW;
+const intensity = getIntensity(sx);
+if (intensity > 0.05) {
+const p1 = project(sx - stripW / 2, -2.6, 10.85);
+const p2 = project(sx + stripW / 2, -2.6, 10.85);
+const p3 = project(sx + stripW / 2, 2.6, 10.85);
+const p4 = project(sx - stripW / 2, 2.6, 10.85);
+ctx.fillStyle = rgba(0, 229, 255, ${Math.min(0.95, intensity)});
+ctx.beginPath();
+ctx.moveTo(p1.x, p1.y);
+ctx.lineTo(p2.x, p2.y);
+ctx.lineTo(p3.x, p3.y);
+ctx.lineTo(p4.x, p4.y);
+ctx.closePath();
+ctx.fill();
 }
-window.addEventListener('resize', () => {
-camera.aspect = window.innerWidth / window.innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
+}
+} else {
+// Draw Particle Dots on Screen
+ctx.fillStyle = 'rgba(0, 255, 204, 0.9)';
+hits.forEach(h => {
+const pt = project(h.x, h.y, 10.85);
+ctx.beginPath();
+ctx.arc(pt.x, pt.y, Math.max(1.2, pt.scale * 0.09), 0, Math.PI * 2);
+ctx.fill();
 });
-animate();
+}
+requestAnimationFrame(render);
+}
+render();
+
+
+
