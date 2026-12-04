@@ -482,13 +482,21 @@ function graph(){
 }
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);
+
+ const dt=Math.min(clock.getDelta(),0.05);
+
  if(running){
   waves.forEach(w=>{
    let t=(clock.elapsedTime*.7+w.userData.offset)%1;
    w.scale.setScalar(.2+t*1.8);
    w.material.opacity=(1-t)*.55;
   });
+  updatePhotons(dt);
+ }
+
+ orbit.update();
+ renderer.render(scene,camera);
+});
   updatePhotons(dt);
  }
  orbit.update();
