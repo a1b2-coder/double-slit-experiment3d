@@ -88,23 +88,9 @@
             color: #90a4ae;
             line-height: 1.5;
         }
-        #error-box {
-            display: none;
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            background: #b91c1c;
-            color: white;
-            padding: 12px;
-            border-radius: 8px;
-            z-index: 999;
-            font-family: monospace;
-        }
     </style>
 </head>
 <body>
-
-<div id="error-box"></div>
 
 <div id="controls">
     <h2>Double Slit 3D Simulation</h2>
@@ -143,12 +129,6 @@
 <canvas id="simCanvas"></canvas>
 
 <script>
-    window.onerror = function(msg, url, line) {
-        const box = document.getElementById('error-box');
-        box.style.display = 'block';
-        box.innerText = 'Error: ' + msg + ' (Line: ' + line + ')';
-    };
-
     const canvas = document.getElementById('simCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -160,7 +140,6 @@
         height = canvas.height = window.innerHeight;
     });
 
-    // Camera & 3D Projection State
     let cam = {
         rotY: -0.55,
         rotX: 0.45,
@@ -187,7 +166,6 @@
         cam.zoom = Math.max(12, Math.min(55, cam.zoom - e.deltaY * 0.02));
     });
 
-    // 3D to 2D Projection Function
     function project(x, y, z) {
         const cosY = Math.cos(cam.rotY);
         const sinY = Math.sin(cam.rotY);
@@ -210,7 +188,6 @@
         };
     }
 
-    // Simulation Parameters
     let params = {
         mode: 'wave',
         slitSep: 3.0,
@@ -218,7 +195,6 @@
         slitWidth: 0.5
     };
 
-    // Physics Intensity Formula
     function getIntensity(x) {
         const L = 14;
         const d = params.slitSep;
@@ -235,12 +211,11 @@
         return interference * diffraction;
     }
 
-    // Particle System
-    let particles = [];
-    let hits = [];
+    let particles = new Array();
+    let hits = new Array();
     const MAX_PARTICLES = 120;
 
-    function createParticle(randomZ = false) {
+    function createParticle(randomZ) {
         const z = randomZ ? -12 + Math.random() * 23 : -12;
         const y = (Math.random() - 0.5) * 3.5;
         let x = (Math.random() - 0.5) * (params.slitSep + params.slitWidth + 0.6);
@@ -258,53 +233,47 @@
             const prog = (z - (-3)) / 14;
             x = startX + (targetX - startX) * prog;
         }
-        return { x, y, z, startX, targetX };
+        return { x: x, y: y, z: z, startX: startX, targetX: targetX };
     }
 
     for (let i = 0; i < MAX_PARTICLES; i++) {
         particles.push(createParticle(true));
     }
 
-    // Helper: Draw 3D Box
+    function drawQuad(p1, p2, p3, p4) {
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.lineTo(p4.x, p4.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+
     function drawBox(cx, cy, cz, w, h, d, fillStyle, strokeStyle) {
         const hw = w / 2, hh = h / 2, hd = d / 2;
-        const pts = [
-            project(cx - hw, cy - hh, cz - hd),
-            project(cx + hw, cy - hh, cz - hd),
-            project(cx + hw, cy + hh, cz - hd),
-            project(cx - hw, cy + hh, cz - hd),
-            project(cx - hw, cy - hh, cz + hd),
-            project(cx + hw, cy - hh, cz + hd),
-            project(cx + hw, cy + hh, cz + hd),
-            project(cx - hw, cy + hh, cz + hd)
-        ];
-
-        const faceList = [,
- ,
- ,
- ,
- ,
-            [1, 2, 6, 5]
-        ];
+        const p0 = project(cx - hw, cy - hh, cz - hd);
+        const p1 = project(cx + hw, cy - hh, cz - hd);
+        const p2 = project(cx + hw, cy + hh, cz - hd);
+        const p3 = project(cx - hw, cy + hh, cz - hd);
+        const p4 = project(cx - hw, cy - hh, cz + hd);
+        const p5 = project(cx + hw, cy - hh, cz + hd);
+        const p6 = project(cx + hw, cy + hh, cz + hd);
+        const p7 = project(cx - hw, cy + hh, cz + hd);
 
         ctx.fillStyle = fillStyle;
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = 1;
 
-        for (let i = 0; i < faceList.length; i++) {
-            const f = faceList[i];
-            ctx.beginPath();
-            ctx.moveTo(pts[f[0]].x, pts[f[0]].y);
-            ctx.lineTo(pts[f[1]].x, pts[f[1]].y);
-            ctx.lineTo(pts[f[2]].x, pts[f[2]].y);
-            ctx.lineTo(pts[f[3]].x, pts[f[3]].y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-        }
+        drawQuad(p0, p1, p2, p3);
+        drawQuad(p4, p5, p6, p7);
+        drawQuad(p0, p1, p5, p4);
+        drawQuad(p3, p2, p6, p7);
+        drawQuad(p0, p3, p7, p4);
+        drawQuad(p1, p2, p6, p5);
     }
 
-    // UI Controls
     const btnWave = document.getElementById('btn-wave');
     const btnParticle = document.getElementById('btn-particle');
     const sliderSep = document.getElementById('slit-sep');
@@ -322,33 +291,35 @@
         params.mode = 'particle';
         btnParticle.classList.add('active');
         btnWave.classList.remove('active');
-        hits = [];
+        hits = new Array();
     });
 
     function updateParams() {
         params.slitSep = parseFloat(sliderSep.value);
         params.wavelength = parseFloat(sliderWave.value);
+        params.slitWidth = parseFloat(sliderWidth.value);
+
+        document.getElementById('val-sep').innerText = params.slitSep.toFixed(1);
+        document.getElementById('val-wave').innerText = params.wavelength.toFixed(1);
+        document.getElementById('val-width').innerText = params.slitWidth.toFixed(1);
+        hits = new Array();
+    }
+
+    sliderSep.addEventListener('input', updateParams);
+    sliderWave.addEventListener('input', updateParams);
+    sliderWidth.addEventListener('input', updateParams);
+    btnReset.addEventListener('click', () => { hits = new Array(); });
+
+    let time = 0;
+    function render() {
+        time += 0.15;
+        ctx.fillStyle = '#050510';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+        ctx.lineWidth = 1;
+        for (let x = -14; x <= 14; x += 2) {
 Use code with caution.
-params.slitWidth = parseFloat(sliderWidth.value);
-document.getElementById('val-sep').innerText = params.slitSep.toFixed(1);
-document.getElementById('val-wave').innerText = params.wavelength.toFixed(1);
-document.getElementById('val-width').innerText = params.slitWidth.toFixed(1);
-hits = [];
-}
-sliderSep.addEventListener('input', updateParams);
-sliderWave.addEventListener('input', updateParams);
-sliderWidth.addEventListener('input', updateParams);
-btnReset.addEventListener('click', () => { hits = []; });
-// Main Render Loop
-let time = 0;
-function render() {
-time += 0.15;
-ctx.fillStyle = '#050510';
-ctx.fillRect(0, 0, width, height);
-// 1. Floor Grid
-ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
-ctx.lineWidth = 1;
-for (let x = -14; x <= 14; x += 2) {
 const p1 = project(x, -3, -15);
 const p2 = project(x, -3, 13);
 ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
@@ -358,10 +329,8 @@ const p1 = project(-14, -3, z);
 const p2 = project(14, -3, z);
 ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
 }
-// 2. Laser Source (Z = -13)
 drawBox(0, 0, -13, 1.4, 1.4, 2.6, 'rgba(51, 65, 85, 0.9)', '#64748b');
 drawBox(0, 0, -11.6, 0.6, 0.6, 0.3, '#00e5ff', '#ffffff');
-// 3. Wave Mesh OR Quantum Particles
 if (params.mode === 'wave') {
 const k = (2 * Math.PI) / params.wavelength;
 ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
@@ -393,7 +362,7 @@ ctx.stroke();
 }
 } else {
 for (let idx = 0; idx < particles.length; idx++) {
-const p = particles[idx];
+const p = particles.at(idx);
 const prevZ = p.z;
 p.z += 0.28;
 if (prevZ < -3 && p.z >= -3) {
@@ -401,7 +370,8 @@ const s1 = -params.slitSep / 2;
 const s2 = params.slitSep / 2;
 const halfW = params.slitWidth / 2;
 if (Math.abs(p.x - s1) > halfW && Math.abs(p.x - s2) > halfW) {
-particles[idx] = createParticle(false);
+const np = createParticle(false);
+p.x = np.x; p.y = np.y; p.z = np.z; p.startX = np.startX; p.targetX = np.targetX;
 continue;
 } else {
 let tx, prob;
@@ -420,7 +390,8 @@ p.x = p.startX + (p.targetX - p.startX) * prog;
 if (p.z >= 11) {
 hits.push({ x: p.x, y: p.y });
 if (hits.length > 1500) hits.shift();
-particles[idx] = createParticle(false);
+const np = createParticle(false);
+p.x = np.x; p.y = np.y; p.z = np.z; p.startX = np.startX; p.targetX = np.targetX;
 } else {
 const pt = project(p.x, p.y, p.z);
 ctx.fillStyle = '#00ffcc';
@@ -430,7 +401,6 @@ ctx.fill();
 }
 }
 }
-// 4. Double Slit Barrier (Z = -3)
 const totalW = 16;
 const sep = params.slitSep;
 const w = params.slitWidth;
@@ -439,7 +409,6 @@ const sideW = (totalW - sep - w) / 2;
 drawBox(-(sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
 drawBox(0, 0, -3, centerW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
 drawBox((sep / 2 + w / 2 + sideW / 2), 0, -3, sideW, 5.5, 0.3, 'rgba(30, 41, 59, 0.85)', '#475569');
-// 5. Detector Screen (Z = 11)
 drawBox(0, 0, 11, 16, 5.5, 0.25, 'rgba(10, 15, 30, 0.9)', '#334155');
 if (params.mode === 'wave') {
 const strips = 80;
@@ -465,7 +434,7 @@ ctx.fill();
 } else {
 ctx.fillStyle = 'rgba(0, 255, 204, 0.9)';
 for (let i = 0; i < hits.length; i++) {
-const h = hits[i];
+const h = hits.at(i);
 const pt = project(h.x, h.y, 10.85);
 ctx.beginPath();
 ctx.arc(pt.x, pt.y, Math.max(1.2, pt.scale * 0.09), 0, Math.PI * 2);
@@ -475,7 +444,3 @@ ctx.fill();
 requestAnimationFrame(render);
 }
 render();
-
-
-
-
